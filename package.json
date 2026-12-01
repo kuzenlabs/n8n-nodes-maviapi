@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-maviapi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n community node for maviapi, the unofficial API for any website: live JSON from sites with no official API (Kiwi.com, Booking.com, Tripadvisor, Trendyol and more) in your workflows and AI agents.",
   "license": "MIT",
   "homepage": "https://github.com/kuzenlabs/n8n-nodes-maviapi#readme",
@@ -15,7 +15,7 @@
   ],
   "author": {
     "name": "KuzenLabs",
-    "email": "hello@maviapi.com",
+    "email": "support@maviapi.com",
     "url": "https://maviapi.com"
   },
   "repository": {
