@@ -1,0 +1,174 @@
+{
+  "name": "Daily flight price watch (maviapi + Kiwi.com)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "f0840bfe-9ef1-490e-bbfd-32b4c4f0fec7",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "kiwi",
+          "mode": "list",
+          "cachedResultName": "Kiwi.com (kiwi)",
+          "cachedResultUrl": "https://maviapi.com/apis/kiwi"
+        },
+        "endpoint": "/search",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "from",
+              "value": "london"
+            },
+            {
+              "name": "to",
+              "value": "istanbul"
+            },
+            {
+              "name": "date",
+              "value": "={{ $now.plus({ days: 30 }).toFormat('yyyy-MM-dd') }}"
+            },
+            {
+              "name": "sort",
+              "value": "PRICE"
+            },
+            {
+              "name": "currency",
+              "value": "eur"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "splitIntoItems": true,
+          "splitField": "data.itineraries",
+          "includeCredits": true
+        }
+      },
+      "id": "7abe396a-e6f4-4425-a14b-56d8cb1a0db7",
+      "name": "Cheapest flight",
+      "type": "n8n-nodes-maviapi.maviapi",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4728fe9b-04ac-4e3a-b22e-d46c9af87d5c",
+              "leftValue": "={{ $json.price.amount }}",
+              "rightValue": 120,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "709ede1e-21ea-4594-80d3-f34ffa81924c",
+      "name": "Below 120 EUR?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "you@example.com",
+        "subject": "=London to Istanbul: {{ $json.price.amount }} {{ $json.price.currency }}",
+        "emailFormat": "text",
+        "text": "=The cheapest London to Istanbul flight 30 days from now costs {{ $json.price.amount }} {{ $json.price.currency }} ({{ Math.round($json.duration_seconds / 3600) }} h, {{ $json.provider }}).\n\nBook it: {{ $json.booking_url }}",
+        "options": {}
+      },
+      "id": "e0cc5af9-25b2-42d5-88a9-72ddecf6841a",
+      "name": "Email me",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Cheapest flight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cheapest flight": {
+      "main": [
+        [
+          {
+            "node": "Below 120 EUR?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Below 120 EUR?": {
+      "main": [
+        [
+          {
+            "node": "Email me",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

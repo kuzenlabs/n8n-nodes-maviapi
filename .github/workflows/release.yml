@@ -1,0 +1,41 @@
+name: Release
+
+# Push a tag like v0.1.1 to publish n8n-nodes-maviapi to npm with a provenance
+# statement, which n8n requires for community nodes. npm authenticates this
+# workflow's GitHub OIDC token through Trusted Publishing (configured on the
+# package for kuzenlabs/n8n-nodes-maviapi + release.yml), so no long-lived
+# token is stored anywhere.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      # Trusted Publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Check the tag matches package.json
+        run: test "$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME#v}"
+      - run: npm run lint
+      - run: npm run build
+      - name: Publish to npm
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if npm view "n8n-nodes-maviapi@$v" version >/dev/null 2>&1; then
+            echo "n8n-nodes-maviapi@$v is already on npm"
+          else
+            npm publish --access public --provenance
+          fi
