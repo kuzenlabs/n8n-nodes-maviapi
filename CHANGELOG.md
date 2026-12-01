@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The package contact is support@maviapi.com.
+
 ## 0.1.1
 
 - The node and credential use the square maviapi mark as their icon.
