@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-maviapi.maviapi",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Data & Storage", "Development"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/kuzenlabs/n8n-nodes-maviapi#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/kuzenlabs/n8n-nodes-maviapi#readme"
+			}
+		]
+	}
+}
