@@ -17,7 +17,9 @@
 
 ## Install
 
-In n8n, go to **Settings > Community Nodes > Install**, enter the package name and confirm:
+**n8n Cloud:** the node is verified by n8n. Open the nodes panel on the canvas, search for **maviapi** and add it. If it does not show up, an instance owner turns on **Verified Community Nodes** in the Admin Panel.
+
+**Self-hosted:** go to **Settings > Community Nodes > Install**, enter the package name and confirm:
 
 ```
 n8n-nodes-maviapi
@@ -99,7 +101,7 @@ Every morning, get the cheapest London to Istanbul flight 30 days out from Kiwi.
 3. **If**: `{{ $json.price.amount }}` is less than `120`.
 4. **Send Email** on the true branch: `{{ $json.price.amount }} {{ $json.price.currency }}`, book at `{{ $json.booking_url }}`.
 
-Each itinerary item has `price.amount`, `price.currency`, `duration_seconds`, `outbound`, `inbound` and `booking_url`. The ready-made workflow is in [`templates/daily-flight-price-watch.json`](templates/daily-flight-price-watch.json).
+Each itinerary item has `price.amount`, `price.currency`, `duration_seconds`, `outbound`, `inbound` and `booking_url`. [`templates/flight-price-drop-alerts.json`](templates/flight-price-drop-alerts.json) builds on this: it watches several trips and only emails when a fare drops under your limit and below the last fare you were sent.
 
 ## Use it as an AI Agent tool
 
@@ -111,7 +113,7 @@ The node can be attached to the **Tools** slot of an n8n **AI Agent**. Add one m
 | `to` | `{{ $fromAI('to', 'Destination: a place name, IATA code or Kiwi id', 'string') }}` |
 | `date` | `{{ $fromAI('date', 'Outbound departure date, YYYY-MM-DD', 'string') }}` |
 
-Write a short tool description (**Tool Description: Set Manually**) that says what the endpoint returns, so the agent knows when to call it. [`templates/ai-travel-assistant.json`](templates/ai-travel-assistant.json) is a chat agent with three such tools: Kiwi.com flight search, Tripadvisor place lookup and Tripadvisor things to do.
+Write a short tool description (**Tool Description: Set Manually**) that says what the endpoint returns, so the agent knows when to call it. [`templates/trip-planning-chat-assistant.json`](templates/trip-planning-chat-assistant.json) is a chat agent with five such tools: Kiwi.com flights, Booking.com hotels, and Tripadvisor place lookup, things to do and restaurants.
 
 ## Templates
 
@@ -119,8 +121,8 @@ Import a template with **Workflows > Import from File** (or paste the JSON on th
 
 | File | What it does | Needs |
 | --- | --- | --- |
-| [`templates/daily-flight-price-watch.json`](templates/daily-flight-price-watch.json) | Schedule > maviapi (Kiwi.com `/search`) > If price below 120 EUR > Send Email | maviapi key, SMTP credential |
-| [`templates/ai-travel-assistant.json`](templates/ai-travel-assistant.json) | Chat > AI Agent with maviapi tools (Kiwi.com `/search`, Tripadvisor `/search` and `/attractions`) | maviapi key, OpenAI credential |
+| [`templates/flight-price-drop-alerts.json`](templates/flight-price-drop-alerts.json) | Every morning, checks the cheapest Kiwi.com fare for each trip you list and emails you when it drops under your limit and below the last fare you were sent | maviapi key, SMTP credential |
+| [`templates/trip-planning-chat-assistant.json`](templates/trip-planning-chat-assistant.json) | Chat agent that answers trip questions with live Kiwi.com flights, Booking.com hotels and Tripadvisor things to do and restaurants | maviapi key, OpenAI (or any chat model) credential |
 
 ## Pricing
 

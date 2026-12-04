@@ -1,0 +1,416 @@
+{
+  "name": "Trip planning chat assistant with live flights, hotels and places (maviapi)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Trip planning chat assistant\n\nAsk in plain words, for example *\"Cheapest way from London to Lisbon on 12 March, back on 16 March, a hotel for two and what to eat there\"*. The agent picks the right tools and answers with live prices and links.\n\n### What it can look up\n- **Flights**: Kiwi.com fares for a day, one way or return\n- **Hotels**: Booking.com stays with the total price for your dates\n- **Things to do** and **Restaurants**: Tripadvisor's top rated places\n\nAll five tools are the maviapi node, so the data is live, not from the model's memory.\n\n### Setup\n1. Add a **maviapi** credential (free key: https://maviapi.com/dashboard/keys) and select it on the five tool nodes.\n2. Add an **OpenAI** credential to the chat model, or swap in Anthropic, Gemini or another chat model.\n3. Open the chat and ask a question.\n\n### Cost per tool call (maviapi credits)\nFlights 5, Find a place 5, Things to do 5, Restaurants 5, Hotels 25. A full trip question uses about 45.",
+        "height": 700,
+        "width": 520,
+        "color": 4
+      },
+      "id": "d1f0374f-06df-47d9-a124-cb888d334c6e",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Tools\nEach tool is a maviapi node in tool mode. The model fills the fields marked with $fromAI (city, dates, travelers); the rest are fixed. Change the limits or add another maviapi API (trains, events, reviews) the same way.",
+        "height": 160,
+        "width": 520,
+        "color": 7
+      },
+      "id": "187261da-8ac6-4df1-8d28-3655580e04d8",
+      "name": "Note: tools",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "68265150-288c-4c3f-bd08-18334d095839",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4e996fd6-ccc2-4427-8622-a5b07de82e06"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a trip planning assistant. Today is {{ $now.toFormat('yyyy-MM-dd') }}.\nAnswer only from the tools. Never invent prices, flights, hotels or places; if a tool returns nothing, say so.\n\nTools:\n- Search flights: live Kiwi.com fares for one departure day and an optional return day. Dates are YYYY-MM-DD.\n- Find hotels: Booking.com stays for a city with check-in and check-out dates; prices are for the whole stay.\n- Find a place: turns a city name into a Tripadvisor geo_id. Call it before Things to do or Restaurants.\n- Things to do / Restaurants: top rated attractions and restaurants for a geo_id.\n\nHow to answer:\n- If the traveler did not give dates or the origin city, ask before you search flights or hotels.\n- Call only the tools the question needs. A question about food needs no flight search.\n- Keep it short: at most 5 picks per list, each with price and currency, rating where there is one, and its link.\n- Say that prices are live and can change before booking."
+        }
+      },
+      "id": "ebe01904-4cc2-4e7e-af55-c9f7de0ebe64",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "c65c8c9f-4966-40de-8687-670befccfef2",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "595f5134-df6b-4d81-94d6-6233ccce8a84",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Live flight itineraries from Kiwi.com for one departure day (and an optional return day), with prices, airlines, times and booking links.",
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "kiwi",
+          "mode": "list",
+          "cachedResultName": "Kiwi.com (kiwi)",
+          "cachedResultUrl": "https://maviapi.com/apis/kiwi"
+        },
+        "endpoint": "/search",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "from",
+              "value": "={{ $fromAI('from', `Origin: a place name, IATA code or Kiwi id, e.g. london, LHR`, 'string') }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $fromAI('to', `Destination: a place name, IATA code or Kiwi id, e.g. istanbul, IST`, 'string') }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $fromAI('date', `Outbound departure date, YYYY-MM-DD`, 'string') }}"
+            },
+            {
+              "name": "return_date",
+              "value": "={{ $fromAI('return_date', `Return departure date, YYYY-MM-DD. Empty string for a one-way trip`, 'string') }}"
+            },
+            {
+              "name": "adults",
+              "value": "={{ $fromAI('adults', `Number of adult passengers, 1 to 9`, 'string') }}"
+            },
+            {
+              "name": "sort",
+              "value": "PRICE"
+            },
+            {
+              "name": "currency",
+              "value": "eur"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa117abf-a193-4a38-935b-2ec1f84beb50",
+      "name": "Search flights",
+      "type": "n8n-nodes-maviapi.maviapiTool",
+      "typeVersion": 1,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Hotels and other stays on Booking.com for a destination and stay dates, in Booking's popularity order, with the total price for the stay, rating, review count and link.",
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "booking",
+          "mode": "list",
+          "cachedResultName": "Booking.com (booking)",
+          "cachedResultUrl": "https://maviapi.com/apis/booking"
+        },
+        "endpoint": "/search",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "location",
+              "value": "={{ $fromAI('location', `Destination city or area, e.g. Lisbon`, 'string') }}"
+            },
+            {
+              "name": "checkin",
+              "value": "={{ $fromAI('checkin', `Check-in date, YYYY-MM-DD`, 'string') }}"
+            },
+            {
+              "name": "checkout",
+              "value": "={{ $fromAI('checkout', `Check-out date, YYYY-MM-DD`, 'string') }}"
+            },
+            {
+              "name": "adults",
+              "value": "={{ $fromAI('adults', `Number of adults, 1 to 9`, 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "8"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7f63b205-64ea-4252-bb96-64ead55f1a2b",
+      "name": "Find hotels",
+      "type": "n8n-nodes-maviapi.maviapiTool",
+      "typeVersion": 1,
+      "position": [
+        540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Resolve a city, region or country name to its Tripadvisor geo_id (best match first). Use the geo_id with Things to do.",
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "tripadvisor",
+          "mode": "list",
+          "cachedResultName": "Tripadvisor (tripadvisor)",
+          "cachedResultUrl": "https://maviapi.com/apis/tripadvisor"
+        },
+        "endpoint": "/search",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "q",
+              "value": "={{ $fromAI('q', `Place name to look up, e.g. Lisbon`, 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3dfb5e2c-8044-4e53-afd3-8ccaba77fbf0",
+      "name": "Find a place",
+      "type": "n8n-nodes-maviapi.maviapiTool",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Top attractions in a place from Tripadvisor, in traveler-favorite order, with rating, review count, category and link.",
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "tripadvisor",
+          "mode": "list",
+          "cachedResultName": "Tripadvisor (tripadvisor)",
+          "cachedResultUrl": "https://maviapi.com/apis/tripadvisor"
+        },
+        "endpoint": "/attractions",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "geo",
+              "value": "={{ $fromAI('geo', `Tripadvisor geo_id from Find a place, e.g. 189158 for Lisbon`, 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "8"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "15865b76-a22e-47c7-a63f-7361f9ef4b18",
+      "name": "Things to do",
+      "type": "n8n-nodes-maviapi.maviapiTool",
+      "typeVersion": 1,
+      "position": [
+        860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Top rated restaurants in a place from Tripadvisor, with rating, review count, cuisine, price level and link.",
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "tripadvisor",
+          "mode": "list",
+          "cachedResultName": "Tripadvisor (tripadvisor)",
+          "cachedResultUrl": "https://maviapi.com/apis/tripadvisor"
+        },
+        "endpoint": "/restaurants",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "geo",
+              "value": "={{ $fromAI('geo', `Tripadvisor geo_id from Find a place, e.g. 189158 for Lisbon`, 'string') }}"
+            },
+            {
+              "name": "limit",
+              "value": "8"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0b05ed7-72a5-46b8-bb28-b53c1dff1f22",
+      "name": "Restaurants",
+      "type": "n8n-nodes-maviapi.maviapiTool",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search flights": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find hotels": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find a place": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Things to do": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restaurants": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
