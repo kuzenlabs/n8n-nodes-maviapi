@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Templates: `flight-price-drop-alerts.json` (watches several trips, emails only on a new low under your limit) and `trip-planning-chat-assistant.json` (chat agent with Kiwi.com flights, Booking.com hotels and Tripadvisor places) replace the two first templates.
+- README: how to add the verified node on n8n Cloud.
+
 ## 0.1.2
 
 - The package contact is support@maviapi.com.
