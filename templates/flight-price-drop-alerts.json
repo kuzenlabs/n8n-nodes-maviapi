@@ -155,8 +155,8 @@
     },
     {
       "parameters": {
-        "fromEmail": "alerts@example.com",
-        "toEmail": "you@example.com",
+        "fromEmail": "",
+        "toEmail": "",
         "subject": "=Fare drop: {{ $json.trip }} {{ $json.date }}, {{ $json.price }} {{ $json.currency }}",
         "emailFormat": "text",
         "text": "={{ $json.trip }} on {{ $json.date }}{{ $json.returnDate ? ' (back ' + $json.returnDate + ')' : '' }} now costs {{ $json.price }} {{ $json.currency }}{{ $json.previousPrice !== null ? ', down from ' + $json.previousPrice : '' }}. Your limit is {{ $json.maxPrice }}.\n\nAirlines: {{ $json.airlines }}\nDeparts: {{ $json.departs }} local time, {{ $json.stops }} stop(s), {{ $json.hours }} h\n\nBook it: {{ $json.bookingUrl }}\n\nPrices change fast; check the fare on the booking page before you pay.",
