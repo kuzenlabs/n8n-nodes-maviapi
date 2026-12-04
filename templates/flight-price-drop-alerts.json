@@ -1,0 +1,229 @@
+{
+  "name": "Flight price drop alerts with maviapi and Kiwi.com",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Flight price drop alerts\n\nWatches the cheapest fare for the trips you list and emails you when a fare drops under your limit. After that you only hear about a trip again when it gets cheaper than the last price you were sent.\n\n### How it works\n1. Every morning the schedule starts the run.\n2. **Trips to watch** lists your routes, dates and price limits.\n3. **Cheapest flight** asks Kiwi.com, through the maviapi node, for the cheapest ticket on each trip.\n4. **New low under limit?** compares each fare with your limit and with the last fare you were emailed (kept in the workflow's memory).\n5. **Email me** sends one email per trip that got cheaper.\n\n### Setup\n1. Add a **maviapi** credential to the Cheapest flight node. Free key: https://maviapi.com/dashboard/keys\n2. Edit the list in **Trips to watch**.\n3. Add an SMTP credential to **Email me** and set the from and to addresses. You can swap it for Gmail, Slack or Telegram.\n4. Activate the workflow. Manual test runs do not save the memory, so a test run emails every fare under your limit.\n\n### Cost\nEach trip is one Kiwi.com search: 5 maviapi credits per trip per run.",
+        "height": 720,
+        "width": 520,
+        "color": 4
+      },
+      "id": "183ae3f7-e682-4c02-be1c-d13f507de57b",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Edit your trips here\nOne line per trip: from, to, date, optional returnDate, maxPrice. Cities, airport codes (LGW) and countries all work. Trips whose date has passed are skipped.",
+        "height": 200,
+        "width": 260,
+        "color": 7
+      },
+      "id": "ced87b75-005c-4171-a25e-4138ba2d1d8f",
+      "name": "Note: trips",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Why you are not emailed every day\nThe code node remembers the lowest fare it emailed for each trip. A fare that stays the same or goes up is ignored. To start over, reset the workflow memory by duplicating the workflow.",
+        "height": 220,
+        "width": 280,
+        "color": 7
+      },
+      "id": "fde40691-1dab-4117-a6c8-cdb74c67e37f",
+      "name": "Note: memory",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "b0c6a9ae-f69c-45cc-98b1-81440b520873",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One line per trip you want to watch.\n// from / to: a city, airport code or country, as you would type it on Kiwi.com.\n// date: departure day, YYYY-MM-DD. returnDate is optional (leave it out for one way).\n// maxPrice: only email when the cheapest ticket is at or under this price.\nconst currency = 'eur';\nconst routes = [\n  { from: 'london', to: 'istanbul', date: '2027-02-12', maxPrice: 150 },\n  { from: 'berlin', to: 'barcelona', date: '2027-03-05', returnDate: '2027-03-09', maxPrice: 180 },\n];\n\nconst today = new Date().toISOString().slice(0, 10);\nreturn routes\n  .filter((r) => r.date >= today) // trips in the past are skipped\n  .map((r) => ({ json: { currency, returnDate: '', ...r } }));\n"
+      },
+      "id": "ab81335e-cae6-486a-b1c2-39783dfa503f",
+      "name": "Trips to watch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "callEndpoint",
+        "api": {
+          "__rl": true,
+          "value": "kiwi",
+          "mode": "list",
+          "cachedResultName": "Kiwi.com (kiwi)",
+          "cachedResultUrl": "https://maviapi.com/apis/kiwi"
+        },
+        "endpoint": "/search",
+        "specifyParameters": "keypair",
+        "parameters": {
+          "parameter": [
+            {
+              "name": "from",
+              "value": "={{ $json.from }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $json.to }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $json.date }}"
+            },
+            {
+              "name": "return_date",
+              "value": "={{ $json.returnDate }}"
+            },
+            {
+              "name": "sort",
+              "value": "PRICE"
+            },
+            {
+              "name": "currency",
+              "value": "={{ $json.currency }}"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "splitIntoItems": true,
+          "splitField": "data.itineraries"
+        }
+      },
+      "id": "b3a2c0a9-dd8b-4c25-b363-4b2b51cc6eb3",
+      "name": "Cheapest flight",
+      "type": "n8n-nodes-maviapi.maviapi",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keeps the lowest price already emailed for each trip, so you only hear\n// about a trip again when it gets cheaper still.\n// The memory is saved on scheduled (active) runs, not on manual test runs.\nconst memory = $getWorkflowStaticData('global');\nmemory.emailed = memory.emailed || {};\n\nconst alerts = [];\n$input.all().forEach((item, i) => {\n  const flight = item.json;\n  if (!flight.price) return; // no flight found or the call failed for this trip\n\n  const trip = $('Trips to watch').itemMatching(i).json;\n  const key = [trip.from, trip.to, trip.date, trip.returnDate].join('|');\n  const price = flight.price.amount;\n  const lastEmailed = memory.emailed[key];\n\n  if (price > trip.maxPrice) return;\n  if (lastEmailed !== undefined && price >= lastEmailed) return;\n  memory.emailed[key] = price;\n\n  const legs = flight.outbound.segments;\n  alerts.push({\n    json: {\n      trip: `${legs[0].from.city} to ${legs[legs.length - 1].to.city}`,\n      date: trip.date,\n      returnDate: trip.returnDate || null,\n      price,\n      currency: flight.price.currency,\n      previousPrice: lastEmailed ?? null,\n      maxPrice: trip.maxPrice,\n      airlines: [...new Set(legs.map((s) => s.carrier.name))].join(', '),\n      stops: flight.outbound.stops,\n      departs: legs[0].from.local_time.slice(0, 16).replace('T', ' '),\n      hours: Math.round(flight.duration_seconds / 360) / 10,\n      bookingUrl: flight.booking_url,\n    },\n  });\n});\n\nreturn alerts;\n"
+      },
+      "id": "45ef89c5-0b00-4d04-b0a4-31856b9430ac",
+      "name": "New low under limit?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "you@example.com",
+        "subject": "=Fare drop: {{ $json.trip }} {{ $json.date }}, {{ $json.price }} {{ $json.currency }}",
+        "emailFormat": "text",
+        "text": "={{ $json.trip }} on {{ $json.date }}{{ $json.returnDate ? ' (back ' + $json.returnDate + ')' : '' }} now costs {{ $json.price }} {{ $json.currency }}{{ $json.previousPrice !== null ? ', down from ' + $json.previousPrice : '' }}. Your limit is {{ $json.maxPrice }}.\n\nAirlines: {{ $json.airlines }}\nDeparts: {{ $json.departs }} local time, {{ $json.stops }} stop(s), {{ $json.hours }} h\n\nBook it: {{ $json.bookingUrl }}\n\nPrices change fast; check the fare on the booking page before you pay.",
+        "options": {}
+      },
+      "id": "6f5ea445-f53d-49c2-8093-92977676bc58",
+      "name": "Email me",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "webhookId": "c48cc259-7de1-432c-9380-5501f558059b"
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Trips to watch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trips to watch": {
+      "main": [
+        [
+          {
+            "node": "Cheapest flight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cheapest flight": {
+      "main": [
+        [
+          {
+            "node": "New low under limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New low under limit?": {
+      "main": [
+        [
+          {
+            "node": "Email me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
