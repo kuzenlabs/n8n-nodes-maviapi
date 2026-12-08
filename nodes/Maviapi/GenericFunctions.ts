@@ -3,6 +3,8 @@ import type {
 	IExecuteFunctions,
 	IHttpRequestOptions,
 	ILoadOptionsFunctions,
+	INodePropertyOptions,
+	IPollFunctions,
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
@@ -14,7 +16,7 @@ export const CREDENTIAL_NAME = 'maviapiApi';
 // Some site APIs read the site live, so give them more time than the default.
 const TIMEOUT_MS = 120000;
 
-type Context = IExecuteFunctions | ILoadOptionsFunctions;
+type Context = IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions;
 
 export interface MaviapiResponse {
 	body: unknown;
@@ -67,16 +69,29 @@ export async function maviapiRequest(
 	ctx: Context,
 	path: string,
 	qs: IDataObject = {},
-	{ requireKey = false, itemIndex }: { requireKey?: boolean; itemIndex?: number } = {},
+	{
+		requireKey = false,
+		itemIndex,
+		method = 'GET',
+		body,
+		timeout = TIMEOUT_MS,
+	}: {
+		requireKey?: boolean;
+		itemIndex?: number;
+		method?: 'GET' | 'POST';
+		body?: IDataObject;
+		timeout?: number;
+	} = {},
 ): Promise<MaviapiResponse> {
 	const options: IHttpRequestOptions = {
-		method: 'GET',
+		method,
 		url: `${BASE_URL}${path}`,
 		qs,
+		...(body !== undefined ? { body } : {}),
 		json: true,
 		returnFullResponse: true,
 		ignoreHttpStatusErrors: true,
-		timeout: TIMEOUT_MS,
+		timeout,
 		headers: { Accept: 'application/json' },
 	};
 
@@ -84,7 +99,7 @@ export async function maviapiRequest(
 	if (requireKey && !withKey) {
 		throw new NodeOperationError(
 			ctx.getNode(),
-			'Calling an endpoint needs a maviapi API key. Add a maviapi credential to this node.',
+			'This needs a maviapi API key. Add a maviapi credential to this node.',
 			{
 				itemIndex,
 				description:
@@ -292,4 +307,38 @@ export function findList(body: unknown, field: string): unknown[] | undefined {
 		}
 	}
 	return undefined;
+}
+
+export interface FlowSummary {
+	id: string;
+	name: string;
+	saved?: boolean;
+}
+
+/** Saved flows of the key's owner, as a dropdown. Drafts are not offered outside. */
+export async function getFlowOptions(ctx: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const { body } = await maviapiRequest(ctx, '/v1/me/flows', {}, { requireKey: true });
+	const list = Array.isArray(body) ? body : (body as { flows?: unknown })?.flows;
+	const flows = (Array.isArray(list) ? list : []) as FlowSummary[];
+	return flows
+		.filter((flow) => flow.saved === true)
+		.map((flow) => ({ name: flow.name || flow.id, value: flow.id }));
+}
+
+export interface FlowRow {
+	id: string;
+	at: string;
+	data: IDataObject;
+}
+
+export interface FlowRowsPage {
+	flow?: { id: string; name: string };
+	fields?: string[];
+	rows?: FlowRow[];
+	next?: string | null;
+}
+
+/** A row as an n8n item: the flow's own field names, plus the row id and time. */
+export function rowToJson(row: FlowRow): IDataObject {
+	return { ...row.data, row_id: row.id, row_at: row.at };
 }
