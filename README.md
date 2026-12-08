@@ -9,6 +9,8 @@
 - [Install](#install)
 - [Credentials](#credentials)
 - [Operations](#operations)
+- [Flows](#flows)
+- [maviapi Trigger](#maviapi-trigger)
 - [Example: daily flight price watch](#example-daily-flight-price-watch)
 - [Use it as an AI Agent tool](#use-it-as-an-ai-agent-tool)
 - [Templates](#templates)
@@ -39,7 +41,7 @@ More on community nodes: [docs.n8n.io/integrations/community-nodes/installation]
 2. Create a key on [maviapi.com/dashboard/keys](https://maviapi.com/dashboard/keys). It starts with `mvk_live_`.
 3. In n8n, add a **Maviapi API** credential and paste the key. n8n checks it against `GET https://api.maviapi.com/v1/me/key`, which costs nothing.
 
-The node sends the key as `Authorization: Bearer <key>`. **Call Endpoint** needs a key. **List APIs** and **Get API** read the public catalog and work without one, and send your key when a credential is set.
+The node sends the key as `Authorization: Bearer <key>`. **Call Endpoint** needs a key. **List APIs** and **Get** read the public catalog and work without one, and send your key when a credential is set.
 
 ## Operations
 
@@ -65,7 +67,7 @@ Lists are paginated with the `limit`, `offset` and `cursor` parameters; see [mav
 
 Returns the catalog from `GET https://api.maviapi.com/v1/apis`, one item per API (`slug`, `name`, `description`, `endpoint_count` and more). **Search** keeps the APIs whose name, slug or description contains the text.
 
-### Get API
+### Get
 
 Returns one API with its endpoints. Each endpoint has its `path`, `summary`, `description`, `credits` and `parameters` (name, where it goes, type, allowed values, default, description), taken from `GET https://api.maviapi.com/v1/apis/<slug>/openapi.json`.
 
@@ -78,6 +80,29 @@ When a call fails, the node shows maviapi's JSON error body, for example:
 ```
 
 A `402` means the key is out of credits; its body has a `cost` field with what the call would have cost. Failed requests are free. Turn on **Settings > On Error > Continue** on the node to keep the workflow running and get the error as an item.
+
+## Flows
+
+Choose the resource **Flow** to use your [maviapi Flows](https://maviapi.com/dashboard/flows) from a workflow. Only saved flows are listed in the **Flow** dropdown. Reading rows works with any key of yours. Running needs a key with the `datasets:write` permission.
+
+### Get Rows
+
+Returns the finished rows of a flow, newest first, one n8n item per row. Each item holds the flow's own field names plus `row_id` and `row_at`. Turn on **Return All** to read every page, or set a **Limit**.
+
+### Run
+
+Starts a run of a flow.
+
+| Field | What it does |
+| --- | --- |
+| **Rows to Run** | For a flow that starts from a list: the most rows to take. 0 uses the flow's own setting. |
+| **Send Input Rows** | For a flow that starts by a call: send one object or a list of up to 100 objects (each up to 32 KB), the way the flow's address takes them. |
+| **Wait (Seconds)** | 0 to 25. Holds the answer until the run ends, then returns its rows. 0 returns at once with the run status. |
+| **Split Rows Into Items** | One item per finished row instead of one item with the run and its rows. Applies when the run ended within **Wait**. |
+
+## maviapi Trigger
+
+The **maviapi Trigger** node starts a workflow when a flow finishes a new row. Pick the event **New Row in a Flow** and the flow. n8n polls the flow on the schedule you set and the node remembers the row ids it has sent, so each row starts the workflow once. The first poll after you activate the workflow (or change the flow) only remembers the rows that are already there. **Test step** returns the newest row even if it was seen before. It needs a maviapi credential.
 
 ## Example: daily flight price watch
 
