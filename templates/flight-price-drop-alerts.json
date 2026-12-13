@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Flight price drop alerts\n\nWatches the cheapest fare for the trips you list and emails you when a fare drops under your limit. After that you only hear about a trip again when it gets cheaper than the last price you were sent.\n\n### How it works\n1. Every morning the schedule starts the run.\n2. **Trips to watch** lists your routes, dates and price limits.\n3. **Cheapest flight** asks Kiwi.com, through the maviapi node, for the cheapest ticket on each trip.\n4. **New low under limit?** compares each fare with your limit and with the last fare you were emailed (kept in the workflow's memory).\n5. **Email me** sends one email per trip that got cheaper.\n\n### Setup\n1. Add a **maviapi** credential to the Cheapest flight node. Free key: https://maviapi.com/dashboard/keys\n2. Edit the list in **Trips to watch**.\n3. Add an SMTP credential to **Email me** and set the from and to addresses. You can swap it for Gmail, Slack or Telegram.\n4. Activate the workflow. Manual test runs do not save the memory, so a test run emails every fare under your limit.\n\n### Cost\nEach trip is one Kiwi.com search: 5 maviapi credits per trip per run.",
-        "height": 720,
+        "content": "## Flight price drop alerts\n\nWatches the cheapest fare for the trips you list and emails you when a fare drops under your limit. After that you only hear about a trip again when it gets cheaper than the last price you were sent.\n\n### How it works\n1. Every morning the schedule starts the run.\n2. **Trips to watch** lists your routes, dates and price limits.\n3. **Cheapest flight** asks Kiwi.com, through the maviapi node, for the cheapest ticket on each trip.\n4. **New low under limit?** compares each fare with your limit and with the last fare you were emailed (kept in the workflow's memory).\n5. **Email me** sends one email per trip that got cheaper.\n\n### Community node\nUses the verified community node **n8n-nodes-maviapi** (tested with 0.1.2 on n8n 3.5.6). On n8n Cloud, search \"maviapi\" in the nodes panel and install it. Self-hosted: Settings > Community nodes > Install, package `n8n-nodes-maviapi`. Docs: https://www.npmjs.com/package/n8n-nodes-maviapi\n\n### Setup\n1. Add a **maviapi** credential to the Cheapest flight node. Free key: https://maviapi.com/dashboard/keys\n2. Edit the list in **Trips to watch**.\n3. Add an SMTP credential to **Email me** and set the from and to addresses. You can swap it for Gmail, Slack or Telegram.\n4. Activate the workflow. Manual test runs do not save the memory, so a test run emails every fare under your limit.\n\n### Cost\nEach trip is one Kiwi.com search: 5 maviapi credits per trip per run.",
+        "height": 840,
         "width": 520,
         "color": 4
       },
@@ -173,6 +173,7 @@
       "webhookId": "c48cc259-7de1-432c-9380-5501f558059b"
     }
   ],
+  "pinData": {},
   "connections": {
     "Every morning": {
       "main": [
@@ -219,11 +220,13 @@
       ]
     }
   },
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {},
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "templateCredsSetupCompleted": false,
+    "instanceId": "16d35d93e1a497f1136da159d1ec7b59cff1b7e039e798a2a03a2c36105a0a22"
+  },
+  "tags": []
 }
