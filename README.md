@@ -147,6 +147,7 @@ Import a template with **Workflows > Import from File** (or paste the JSON on th
 | File | What it does | Needs |
 | --- | --- | --- |
 | [`templates/flight-price-drop-alerts.json`](templates/flight-price-drop-alerts.json) | Every morning, checks the cheapest Kiwi.com fare for each trip you list and emails you when it drops under your limit and below the last fare you were sent | maviapi key, SMTP credential |
+| [`templates/budget-trip-finder.json`](templates/budget-trip-finder.json) | A form asks origin, dates, travelers and budget; finds the cheapest destinations on Kiwi.com, a well rated Booking.com stay and the top Tripadvisor sights for each, prices and ranks the trips and shows them on the form's results page | maviapi key |
 | [`templates/trip-planning-chat-assistant.json`](templates/trip-planning-chat-assistant.json) | Chat agent that answers trip questions with live Kiwi.com flights, Booking.com hotels and Tripadvisor things to do and restaurants | maviapi key, OpenAI (or any chat model) credential |
 
 ## Pricing
