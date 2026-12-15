@@ -2,7 +2,7 @@
   "name": "Find trips under a budget with live Kiwi.com flights, Booking.com hotels and Tripadvisor sights",
   "nodes": [
     {
-      "id": "5f3813fa-d0cf-43b9-b3f5-a46dc72b46c7",
+      "id": "6e8c170e-3f5d-4a21-9404-347b4e847367",
       "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -18,7 +18,7 @@
       }
     },
     {
-      "id": "fd767718-d4c1-4396-9ae5-93c8d0a61160",
+      "id": "69dce082-2864-4de4-9a71-d0542126b5b2",
       "name": "Step 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -34,7 +34,7 @@
       }
     },
     {
-      "id": "e9caee74-bf6f-4197-bf86-cfe3748f308b",
+      "id": "55634886-0260-46c5-ab09-b0309d34060f",
       "name": "Step 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -50,7 +50,7 @@
       }
     },
     {
-      "id": "6e357c02-613c-4a1e-994b-28bba716a59d",
+      "id": "79bdeaf9-d4d2-4e1c-a559-8480f3820ffc",
       "name": "Step 3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -66,7 +66,7 @@
       }
     },
     {
-      "id": "818e4d34-3375-4e32-9649-f14a5e369bb4",
+      "id": "a582b85a-6219-4c58-8d98-981efb3bec98",
       "name": "Step 4",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "3ee2e583-ef9e-448f-86b7-28c10b86887b",
+      "id": "afe4b157-3bed-4f75-8b14-0cb89fb80d04",
       "name": "Trip request form",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.3,
@@ -90,7 +90,7 @@
         -220,
         160
       ],
-      "webhookId": "4eb94528-6a07-4fe5-890b-e1d697df5438",
+      "webhookId": "3868ec67-e77b-4abd-a915-bf5a2ddc7c4b",
       "parameters": {
         "formTitle": "Where can I go?",
         "formDescription": "Cheapest trips from your city for your dates, with a hotel and the top sights for each.",
@@ -130,7 +130,7 @@
       }
     },
     {
-      "id": "c1519ccf-2612-4021-a5bb-6e709f7733b2",
+      "id": "0d44c18f-4100-4751-88b9-af5cc78afd44",
       "name": "Find cheapest destinations",
       "type": "n8n-nodes-maviapi.maviapi",
       "typeVersion": 1,
@@ -202,10 +202,11 @@
           ]
         },
         "options": {}
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
-      "id": "da803d56-4d7a-4939-881a-bf3972c7731d",
+      "id": "ffaf8125-d117-4422-9128-85d73a1bb927",
       "name": "Pick cheapest destinations",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -214,11 +215,11 @@
         160
       ],
       "parameters": {
-        "jsCode": "// Keep the cheapest destinations and work out the hotel dates for each.\nconst TRIPS_TO_COMPARE = 3;\n\nconst form = $('Trip request form').first().json;\nconst travelers = Math.min(9, Math.max(1, Number(form['Travelers']) || 1));\nconst budget = Number(form['Budget for the whole trip (EUR)']) || 0;\nconst destinations = $input.first().json.data?.destinations ?? [];\n\nconst picks = [];\nfor (const d of destinations) {\n  if (picks.length >= TRIPS_TO_COMPARE) break;\n  if (typeof d.price?.amount !== 'number') continue;\n  // Book the hotel from the day you land (a late flight can land the next day) to the day you fly back.\n  const checkin = String(d.arrival?.local_time ?? form['Depart on']).slice(0, 10);\n  const checkout = String(d.return_departure ?? form['Return on']).slice(0, 10);\n  if (!(checkin < checkout)) continue;\n  const itinerary = (d.itineraries ?? [])[0];\n  picks.push({\n    json: {\n      city: d.city,\n      country: d.country?.name ?? '',\n      airport: d.airport_code,\n      origin: d.origin?.city ?? form['Flying from'],\n      flight_price: d.price.amount,\n      flight_departs: d.departure?.local_time ?? null,\n      flight_lands: d.arrival?.local_time ?? null,\n      flight_airlines: [...new Set((itinerary?.outbound?.segments ?? []).map((s) => s.carrier?.name).filter(Boolean))],\n      flight_link: itinerary?.booking_url ?? null,\n      checkin,\n      checkout,\n      travelers,\n      budget,\n    },\n  });\n}\n\nreturn picks.length ? picks : [{ json: { none: true, budget, from: form['Flying from'] } }];\n"
+        "jsCode": "// Keep the cheapest destinations and work out the hotel dates for each.\nconst TRIPS_TO_COMPARE = 3;\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c]);\n// Only plain web links: http or https, no spaces, quotes or angle brackets.\nconst safeUrl = (u) => (typeof u === 'string' && /^https?:\\/\\/[^\\s\"'<>]+$/i.test(u) ? u : null);\n\nconst form = $('Trip request form').first().json;\nconst travelers = Math.min(9, Math.max(1, Number(form['Travelers']) || 1));\nconst budget = Number(form['Budget for the whole trip (EUR)']) || 0;\nconst destinations = $input.first().json.data?.destinations ?? [];\n\nconst picks = [];\nfor (const d of destinations) {\n  if (picks.length >= TRIPS_TO_COMPARE) break;\n  if (typeof d.price?.amount !== 'number') continue;\n  // Book the hotel from the day you land (a late flight can land the next day) to the day you fly back.\n  const checkin = String(d.arrival?.local_time ?? form['Depart on']).slice(0, 10);\n  const checkout = String(d.return_departure ?? form['Return on']).slice(0, 10);\n  if (!(checkin < checkout)) continue;\n  const itinerary = (d.itineraries ?? [])[0];\n  picks.push({\n    json: {\n      city: d.city,\n      country: d.country?.name ?? '',\n      airport: d.airport_code,\n      origin: d.origin?.city ?? form['Flying from'],\n      flight_price: d.price.amount,\n      flight_departs: d.departure?.local_time ?? null,\n      flight_lands: d.arrival?.local_time ?? null,\n      flight_airlines: [...new Set((itinerary?.outbound?.segments ?? []).map((s) => s.carrier?.name).filter(Boolean))],\n      flight_link: safeUrl(itinerary?.booking_url),\n      checkin,\n      checkout,\n      travelers,\n      budget,\n    },\n  });\n}\n\nif (picks.length) return picks;\n\n// Nothing fits: build the answer page here, with every form value escaped.\nconst searchFailed = Boolean($input.first().json.error);\nconst html = `<div style=\"max-width:560px;margin:0 auto;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center\">\n<h2>No trips found</h2>\n<p>${searchFailed\n  ? `The flight search could not use \"${esc(form['Flying from'])}\". Try a city name or an airport code such as LHR.`\n  : `No return fare from ${esc(form['Flying from'])} fits a budget of €${Number(budget).toLocaleString('en-US')} on these dates. Try a higher budget or other dates.`}</p>\n</div>`;\nreturn [{ json: { none: true, html } }];\n"
       }
     },
     {
-      "id": "64384812-5e43-49c8-a128-2713c569e5f4",
+      "id": "ab48f851-11cc-4ce2-beba-f7ae32131e74",
       "name": "Any trip found?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -236,7 +237,7 @@
           },
           "conditions": [
             {
-              "id": "2683e124-1653-438c-9530-58d83b31d0cd",
+              "id": "1e63e184-09ee-40df-9990-0abb1d80a58d",
               "leftValue": "={{ $json.none === true }}",
               "rightValue": "",
               "operator": {
@@ -252,7 +253,7 @@
       }
     },
     {
-      "id": "64df276a-a668-4f8d-8c2c-1997bbb7008a",
+      "id": "baafa565-00d4-40c3-9daa-850c72560ac2",
       "name": "Find hotels on Booking.com",
       "type": "n8n-nodes-maviapi.maviapi",
       "typeVersion": 1,
@@ -295,7 +296,7 @@
       }
     },
     {
-      "id": "507ac281-34d1-4472-ab2b-323158b85ed5",
+      "id": "d9fb44d5-fe82-4c55-9bb7-c6aa1c3f174a",
       "name": "Find top sights on Tripadvisor",
       "type": "n8n-nodes-maviapi.maviapi",
       "typeVersion": 1,
@@ -334,7 +335,7 @@
       }
     },
     {
-      "id": "37b88c28-c921-489f-9498-11358cf62932",
+      "id": "43bf57c6-2958-4649-a4e7-9ffc57d4820c",
       "name": "Cost and rank the trips",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -343,11 +344,11 @@
         60
       ],
       "parameters": {
-        "jsCode": "// Pair each destination with its hotel and sights, cost the trip and rank it.\nconst picks = $('Pick cheapest destinations').all().map((i) => i.json);\nconst hotelAnswers = $('Find hotels on Booking.com').all().map((i) => i.json.data?.results ?? []);\nconst sightAnswers = $('Find top sights on Tripadvisor').all().map((i) => i.json.data?.items ?? []);\nconst form = $('Trip request form').first().json;\n\nconst MIN_REVIEW_SCORE = 8; // Booking.com guest score out of 10\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\nconst eur = (n) => '€' + Math.round(n).toLocaleString('en-US');\nconst day = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });\nconst when = (t) => (t ? `${day(t)} ${String(t).slice(11, 16)}` : '');\n\nconst trips = picks.map((p, i) => {\n  const priced = (hotelAnswers[i] ?? []).filter((h) => typeof h.price_amount === 'number' && !h.sold_out);\n  const wellRated = priced.filter((h) => (h.review_score ?? 0) >= MIN_REVIEW_SCORE);\n  const hotel = [...(wellRated.length ? wellRated : priced)].sort((a, b) => a.price_amount - b.price_amount)[0] ?? null;\n  const total = p.flight_price + (hotel?.price_amount ?? 0);\n  return {\n    ...p,\n    hotel,\n    sights: (sightAnswers[i] ?? []).slice(0, 3),\n    total,\n    per_person: Math.round(total / p.travelers),\n    within_budget: Boolean(hotel) && total <= p.budget,\n  };\n});\ntrips.sort((a, b) => Number(b.within_budget) - Number(a.within_budget) || a.total - b.total);\n\nconst cards = trips.map((t, n) => {\n  const nights = Math.round((new Date(t.checkout) - new Date(t.checkin)) / 86400000);\n  const badge = t.within_budget\n    ? '<span style=\"color:#15803d\">within budget</span>'\n    : '<span style=\"color:#b91c1c\">over budget</span>';\n  const flight = `Return flight ${esc(t.origin)} to ${esc(t.airport)}: <b>${eur(t.flight_price)}</b>` +\n    (t.flight_airlines.length ? ` (${esc(t.flight_airlines.join(', '))})` : '') +\n    (t.flight_departs ? `, departs ${when(t.flight_departs)}, lands ${when(t.flight_lands)}` : '') +\n    (t.flight_link ? ` <a href=\"${esc(t.flight_link)}\" target=\"_blank\">book on Kiwi.com</a>` : '');\n  const hotel = t.hotel\n    ? `Stay: <a href=\"${esc(t.hotel.url)}\" target=\"_blank\">${esc(t.hotel.name)}</a>, ${t.hotel.review_score ?? '?'}/10 from ${(t.hotel.review_count ?? 0).toLocaleString('en-US')} reviews: <b>${eur(t.hotel.price_amount)}</b> for ${nights} night${nights === 1 ? '' : 's'}`\n    : 'Stay: no priced stay found for these dates';\n  const sights = t.sights.length\n    ? '<ul style=\"margin:6px 0 0 18px;padding:0\">' + t.sights.map((s) => `<li><a href=\"${esc(s.url)}\" target=\"_blank\">${esc(s.name)}</a> (${s.rating ?? '?'} from ${(s.review_count ?? 0).toLocaleString('en-US')} reviews)</li>`).join('') + '</ul>'\n    : '';\n  return `<div style=\"text-align:left;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;margin:12px 0\">\n<div style=\"font-size:17px\"><b>${n + 1}. ${esc(t.city)}, ${esc(t.country)}</b>: ${eur(t.total)} in total, ${eur(t.per_person)} per person, ${badge}</div>\n<div style=\"margin-top:6px\">${flight}</div>\n<div style=\"margin-top:4px\">${hotel}</div>\n<div style=\"margin-top:4px\">Top sights:${sights}</div>\n</div>`;\n}).join('\\n');\n\nconst p0 = picks[0];\nconst travelers = p0.travelers;\nconst html = `<div style=\"max-width:680px;margin:0 auto;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111827\">\n<h2 style=\"margin-bottom:4px\">Trip ideas from ${esc(form['Flying from'])}</h2>\n<p style=\"color:#4b5563;margin-top:0\">${day(form['Depart on'])} to ${day(form['Return on'])}, ${travelers} traveler${travelers === 1 ? '' : 's'}, budget ${eur(p0.budget)} for the whole trip</p>\n${cards}\n<p style=\"color:#6b7280;font-size:13px\">Live prices from Kiwi.com, Booking.com and Tripadvisor through maviapi. Prices can change before you book.</p>\n</div>`;\n\nreturn [{ json: { trips, html } }];\n"
+        "jsCode": "// Pair each destination with its hotel and sights, cost the trip and rank it.\nconst picks = $('Pick cheapest destinations').all().map((i) => i.json);\nconst hotelAnswers = $('Find hotels on Booking.com').all().map((i) => i.json.data?.results ?? []);\nconst sightAnswers = $('Find top sights on Tripadvisor').all().map((i) => i.json.data?.items ?? []);\nconst form = $('Trip request form').first().json;\n\nconst MIN_REVIEW_SCORE = 8; // Booking.com guest score out of 10\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c]);\nconst num = (n, digits = 1) => (Number.isFinite(Number(n)) ? Number(Number(n).toFixed(digits)).toLocaleString('en-US') : '?');\nconst count = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n)).toLocaleString('en-US') : '0');\n// Only plain web links: http or https, no spaces, quotes or angle brackets.\nconst safeUrl = (u) => (typeof u === 'string' && /^https?:\\/\\/[^\\s\"'<>]+$/i.test(u) ? u : null);\nconst link = (u, text) => {\n  const url = safeUrl(u);\n  return url ? `<a href=\"${esc(url)}\" target=\"_blank\" rel=\"noopener\">${esc(text)}</a>` : esc(text);\n};\nconst eur = (n) => '€' + Math.round(Number(n) || 0).toLocaleString('en-US');\nconst day = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });\nconst when = (t) => (t ? `${day(t)} ${String(t).slice(11, 16)}` : '');\n\nconst trips = picks.map((p, i) => {\n  const priced = (hotelAnswers[i] ?? []).filter((h) => typeof h.price_amount === 'number' && !h.sold_out);\n  const wellRated = priced.filter((h) => (h.review_score ?? 0) >= MIN_REVIEW_SCORE);\n  const hotel = [...(wellRated.length ? wellRated : priced)].sort((a, b) => a.price_amount - b.price_amount)[0] ?? null;\n  const total = p.flight_price + (hotel?.price_amount ?? 0);\n  return {\n    ...p,\n    hotel,\n    sights: (sightAnswers[i] ?? []).slice(0, 3),\n    total,\n    per_person: Math.round(total / p.travelers),\n    within_budget: Boolean(hotel) && total <= p.budget,\n  };\n});\ntrips.sort((a, b) => Number(b.within_budget) - Number(a.within_budget) || a.total - b.total);\n\nconst cards = trips.map((t, n) => {\n  const nights = Math.round((new Date(t.checkout) - new Date(t.checkin)) / 86400000);\n  const badge = t.within_budget\n    ? '<span style=\"color:#15803d\">within budget</span>'\n    : '<span style=\"color:#b91c1c\">over budget</span>';\n  const flight = `Return flight ${esc(t.origin)} to ${esc(t.airport)}: <b>${eur(t.flight_price)}</b>` +\n    (t.flight_airlines.length ? ` (${esc(t.flight_airlines.join(', '))})` : '') +\n    (t.flight_departs ? `, departs ${when(t.flight_departs)}, lands ${when(t.flight_lands)}` : '') +\n    (safeUrl(t.flight_link) ? ` ${link(t.flight_link, 'book on Kiwi.com')}` : '');\n  const hotel = t.hotel\n    ? `Stay: ${link(t.hotel.url, t.hotel.name)}, ${num(t.hotel.review_score)}/10 from ${count(t.hotel.review_count)} reviews: <b>${eur(t.hotel.price_amount)}</b> for ${nights} night${nights === 1 ? '' : 's'}`\n    : 'Stay: no priced stay found for these dates';\n  const sights = t.sights.length\n    ? '<ul style=\"margin:6px 0 0 18px;padding:0\">' + t.sights.map((s) => `<li>${link(s.url, s.name)} (${num(s.rating)} from ${count(s.review_count)} reviews)</li>`).join('') + '</ul>'\n    : '';\n  return `<div style=\"text-align:left;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;margin:12px 0\">\n<div style=\"font-size:17px\"><b>${n + 1}. ${esc(t.city)}, ${esc(t.country)}</b>: ${eur(t.total)} in total, ${eur(t.per_person)} per person, ${badge}</div>\n<div style=\"margin-top:6px\">${flight}</div>\n<div style=\"margin-top:4px\">${hotel}</div>\n<div style=\"margin-top:4px\">Top sights:${sights}</div>\n</div>`;\n}).join('\\n');\n\nconst p0 = picks[0];\nconst travelers = p0.travelers;\nconst html = `<div style=\"max-width:680px;margin:0 auto;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111827\">\n<h2 style=\"margin-bottom:4px\">Trip ideas from ${esc(form['Flying from'])}</h2>\n<p style=\"color:#4b5563;margin-top:0\">${day(form['Depart on'])} to ${day(form['Return on'])}, ${travelers} traveler${travelers === 1 ? '' : 's'}, budget ${eur(p0.budget)} for the whole trip</p>\n${cards}\n<p style=\"color:#6b7280;font-size:13px\">Live prices from Kiwi.com, Booking.com and Tripadvisor through maviapi. Prices can change before you book.</p>\n</div>`;\n\nreturn [{ json: { trips, html } }];\n"
       }
     },
     {
-      "id": "ec924866-d9f9-4537-bb1a-bdec0a18ad5e",
+      "id": "449b38ee-3c20-4cd1-a474-20af70bcb735",
       "name": "Show trip ideas",
       "type": "n8n-nodes-base.form",
       "typeVersion": 2.3,
@@ -355,7 +356,7 @@
         1400,
         60
       ],
-      "webhookId": "bb3a868b-3ff5-4902-85a6-b889de9ddb49",
+      "webhookId": "57b5df4b-81ef-4c4e-af56-dd8fcd797712",
       "parameters": {
         "operation": "completion",
         "respondWith": "showText",
@@ -363,7 +364,7 @@
       }
     },
     {
-      "id": "910a56dc-fd99-46b2-872e-e88fdcea6344",
+      "id": "2191b1d4-2e74-4c3e-89db-462ae453317e",
       "name": "No trips found",
       "type": "n8n-nodes-base.form",
       "typeVersion": 2.3,
@@ -371,11 +372,11 @@
         660,
         320
       ],
-      "webhookId": "5cfbf996-b702-4022-97ee-a52417b2fba2",
+      "webhookId": "a243f36e-79ef-4a42-89a6-376e27439868",
       "parameters": {
         "operation": "completion",
         "respondWith": "showText",
-        "responseText": "=<div style=\"max-width:560px;margin:0 auto;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center\"><h2>No trips found</h2><p>No return fare from {{ $json.from }} fits a budget of €{{ $json.budget }} on these dates. Try a higher budget or other dates.</p></div>"
+        "responseText": "={{ $json.html }}"
       }
     }
   ],
