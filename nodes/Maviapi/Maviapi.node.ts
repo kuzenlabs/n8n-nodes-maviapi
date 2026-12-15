@@ -190,82 +190,58 @@ export class Maviapi implements INodeType {
 				},
 			},
 			{
-				displayName: 'Rows to Run',
-				name: 'runRows',
-				type: 'number',
-				typeOptions: {
-					minValue: 0,
-				},
-				default: 0,
-				description:
-					'For a flow that starts from a list: the most rows to take. Use 0 to take the flow own setting.',
+				displayName: 'Options',
+				name: 'runOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['flow'],
 						operation: ['runFlow'],
 					},
 				},
-			},
-			{
-				displayName: 'Send Input Rows',
-				name: 'sendInput',
-				type: 'boolean',
-				default: false,
-				description:
-					'Whether to send rows to a flow that starts by a call, the way its address takes them. Leave off for a flow that starts from a list.',
-				displayOptions: {
-					show: {
-						resource: ['flow'],
-						operation: ['runFlow'],
+				options: [
+					{
+						displayName: 'Input Rows (JSON)',
+						name: 'inputRows',
+						type: 'json',
+						default: '[{}]',
+						description:
+							'Rows to send to a flow that starts by a call, the way its address takes them: one object or a list of up to 100 objects, each up to 32 KB. Leave out for a flow that starts from a list.',
 					},
-				},
-			},
-			{
-				displayName: 'Input Rows (JSON)',
-				name: 'inputRows',
-				type: 'json',
-				default: '[{}]',
-				required: true,
-				description: 'One object or a list of up to 100 objects, each up to 32 KB',
-				displayOptions: {
-					show: {
-						resource: ['flow'],
-						operation: ['runFlow'],
-						sendInput: [true],
+					{
+						displayName: 'Rows to Run',
+						name: 'runRows',
+						type: 'number',
+						typeOptions: {
+							minValue: 0,
+						},
+						default: 0,
+						description:
+							'For a flow that starts from a list: the most rows to take. Use 0 to take the flow own setting.',
 					},
-				},
-			},
-			{
-				displayName: 'Wait (Seconds)',
-				name: 'wait',
-				type: 'number',
-				typeOptions: {
-					minValue: 0,
-					maxValue: 25,
-				},
-				default: 0,
-				description:
-					'Hold the answer until the run ends, up to this many seconds, and then return its rows. Use 0 to return at once.',
-				displayOptions: {
-					show: {
-						resource: ['flow'],
-						operation: ['runFlow'],
+					{
+						displayName: 'Split Rows Into Items',
+						name: 'splitRows',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to output one item per finished row instead of one item with the run and its rows. Only applies when the run ended within Wait.',
 					},
-				},
-			},
-			{
-				displayName: 'Split Rows Into Items',
-				name: 'splitRows',
-				type: 'boolean',
-				default: false,
-				description:
-					'Whether to output one item per finished row instead of one item with the run and its rows. Only applies when the run ended within Wait.',
-				displayOptions: {
-					show: {
-						resource: ['flow'],
-						operation: ['runFlow'],
+					{
+						displayName: 'Wait (Seconds)',
+						name: 'wait',
+						type: 'number',
+						typeOptions: {
+							minValue: 0,
+							maxValue: 25,
+						},
+						default: 0,
+						description:
+							'Hold the answer until the run ends, up to this many seconds, and then return its rows. Use 0 to return at once.',
 					},
-				},
+				],
 			},
 
 			// Call Endpoint and Get API
@@ -333,6 +309,7 @@ export class Maviapi implements INodeType {
 				displayName: 'Specify Parameters',
 				name: 'specifyParameters',
 				type: 'options',
+				required: true,
 				options: [
 					{
 						name: 'Using Fields Below',
@@ -488,18 +465,27 @@ export class Maviapi implements INodeType {
 				},
 			},
 			{
-				displayName: 'Search',
-				name: 'search',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. flights',
-				description: 'Only return APIs whose name, slug or description contains this text',
+				displayName: 'Filters',
+				name: 'filters',
+				type: 'collection',
+				placeholder: 'Add Filter',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['api'],
 						operation: ['listApis'],
 					},
 				},
+				options: [
+					{
+						displayName: 'Search',
+						name: 'search',
+						type: 'string',
+						default: '',
+						placeholder: 'e.g. flights',
+						description: 'Only return APIs whose name, slug or description contains this text',
+					},
+				],
 			},
 		],
 	};
@@ -620,12 +606,17 @@ export class Maviapi implements INodeType {
 					}
 
 					const requestBody: IDataObject = {};
-					const runRows = this.getNodeParameter('runRows', i) as number;
+					const runOptions = this.getNodeParameter('runOptions', i, {}) as {
+						inputRows?: unknown;
+						runRows?: number;
+						splitRows?: boolean;
+						wait?: number;
+					};
+					const runRows = runOptions.runRows ?? 0;
 					if (runRows > 0) requestBody.rows = runRows;
-					const wait = this.getNodeParameter('wait', i) as number;
+					const wait = runOptions.wait ?? 0;
 					if (wait > 0) requestBody.wait = wait;
-					const sendInput = this.getNodeParameter('sendInput', i) as boolean;
-					const rawInput = sendInput ? (this.getNodeParameter('inputRows', i, '') as unknown) : '';
+					const rawInput = runOptions.inputRows ?? '';
 					let input: unknown = rawInput;
 					if (typeof rawInput === 'string') {
 						try {
@@ -659,7 +650,7 @@ export class Maviapi implements INodeType {
 						},
 					);
 					const answer = (body ?? {}) as IDataObject & { rows?: FlowRow[] };
-					const splitRows = this.getNodeParameter('splitRows', i) as boolean;
+					const splitRows = runOptions.splitRows === true;
 					if (splitRows && answer.done === true && Array.isArray(answer.rows)) {
 						for (const row of answer.rows) {
 							returnData.push({
@@ -675,7 +666,8 @@ export class Maviapi implements INodeType {
 
 				if (operation === 'listApis') {
 					const returnAll = this.getNodeParameter('returnAll', i) as boolean;
-					const search = (this.getNodeParameter('search', i, '') as string).trim().toLowerCase();
+					const filters = this.getNodeParameter('filters', i, {}) as { search?: string };
+					const search = (filters.search ?? '').trim().toLowerCase();
 					const { body } = await maviapiRequest(this, '/v1/apis', {}, { itemIndex: i });
 					let apis = (Array.isArray(body) ? body : []) as IDataObject[];
 					if (search !== '') {
