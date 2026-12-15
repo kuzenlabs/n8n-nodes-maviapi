@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Templates: `trip-planning-chat-assistant.json` re-exported from n8n 3.5.6 with the verified 0.1.2 node and test-run there; its overview names the package, the tested versions and how to install it.
+
 ## 0.3.0
 
 - Optional fields moved into collections, as n8n's review asked (`@n8n/community-nodes/non-required-fields-in-collection`). Run: **Rows to Run**, **Wait (Seconds)** and **Split Rows Into Items** are now under **Options**, and **Input Rows (JSON)** there replaces the **Send Input Rows** switch (rows are sent when the option is set). List APIs: **Search** is now under **Filters**. Workflows that set these fields on 0.2.0 or earlier need them set again in the new place.
