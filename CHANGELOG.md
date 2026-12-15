@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Templates: `budget-trip-finder.json`, a form that finds trips under a budget: cheapest Kiwi.com destinations, a Booking.com stay rated 8 or more and the top Tripadvisor sights for each, ranked by total price on a results page. Built and test-run on n8n 3.5.6 with the verified 0.1.2 node.
+
 - Templates: `trip-planning-chat-assistant.json` re-exported from n8n 3.5.6 with the verified 0.1.2 node and test-run there; its overview names the package, the tested versions and how to install it.
 
 ## 0.3.0
