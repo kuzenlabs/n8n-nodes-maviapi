@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Trip planning chat assistant\n\nAsk in plain words, for example *\"Cheapest way from London to Lisbon on 12 March, back on 16 March, a hotel for two and what to eat there\"*. The agent picks the right tools and answers with live prices and links.\n\n### What it can look up\n- **Flights**: Kiwi.com fares for a day, one way or return\n- **Hotels**: Booking.com stays with the total price for your dates\n- **Things to do** and **Restaurants**: Tripadvisor's top rated places\n\nAll five tools are the maviapi node, so the data is live, not from the model's memory.\n\n### Setup\n1. Add a **maviapi** credential (free key: https://maviapi.com/dashboard/keys) and select it on the five tool nodes.\n2. Add an **OpenAI** credential to the chat model, or swap in Anthropic, Gemini or another chat model.\n3. Open the chat and ask a question.\n\n### Cost per tool call (maviapi credits)\nFlights 5, Find a place 5, Things to do 5, Restaurants 5, Hotels 25. A full trip question uses about 45.",
-        "height": 700,
+        "content": "## Trip planning chat assistant\n\nAsk in plain words, for example *\"Cheapest way from London to Lisbon on 12 March, back on 16 March, a hotel for two and what to eat there\"*. The agent picks the right tools and answers with live prices and links.\n\n### What it can look up\n- **Flights**: Kiwi.com fares for a day, one way or return\n- **Hotels**: Booking.com stays with the total price for your dates\n- **Things to do** and **Restaurants**: Tripadvisor's top rated places\n\nAll five tools are the maviapi node, so the data is live, not from the model's memory.\n\n### Community node\nUses the verified community node **n8n-nodes-maviapi** (tested with 0.1.2 on n8n 3.5.6). On n8n Cloud, search \"maviapi\" in the nodes panel and install it. Self-hosted: Settings > Community nodes > Install, package `n8n-nodes-maviapi`. Docs: https://www.npmjs.com/package/n8n-nodes-maviapi\n\n### Setup\n1. Add a **maviapi** credential (free key: https://maviapi.com/dashboard/keys) and select it on the five tool nodes.\n2. Add an **OpenAI** credential to the chat model, or swap in Anthropic, Gemini or another chat model.\n3. Open the chat and ask a question.\n\n### Cost per tool call (maviapi credits)\nFlights 5, Find a place 5, Things to do 5, Restaurants 5, Hotels 25. A full trip question uses about 45.",
+        "height": 860,
         "width": 520,
         "color": 4
       },
@@ -316,6 +316,7 @@
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "When chat message received": {
       "main": [
@@ -406,11 +407,13 @@
       ]
     }
   },
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {},
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "templateCredsSetupCompleted": false,
+    "instanceId": "65f6506e2c0220909ed1dc53ae59db1f0483b4ad4391ccba046e775d7c6dec5c"
+  },
+  "tags": []
 }
