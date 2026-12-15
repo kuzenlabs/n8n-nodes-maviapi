@@ -65,7 +65,7 @@ Lists are paginated with the `limit`, `offset` and `cursor` parameters; see [mav
 
 ### List APIs
 
-Returns the catalog from `GET https://api.maviapi.com/v1/apis`, one item per API (`slug`, `name`, `description`, `endpoint_count` and more). **Search** keeps the APIs whose name, slug or description contains the text.
+Returns the catalog from `GET https://api.maviapi.com/v1/apis`, one item per API (`slug`, `name`, `description`, `endpoint_count` and more). **Filters > Search** keeps the APIs whose name, slug or description contains the text.
 
 ### Get
 
@@ -91,14 +91,14 @@ Returns the finished rows of a flow, newest first, one n8n item per row. Each it
 
 ### Run
 
-Starts a run of a flow.
+Starts a run of a flow. Everything else is under **Options**:
 
-| Field | What it does |
+| Option | What it does |
 | --- | --- |
+| **Input Rows (JSON)** | For a flow that starts by a call: send one object or a list of up to 100 objects (each up to 32 KB), the way the flow's address takes them. Leave it out for a flow that starts from a list. |
 | **Rows to Run** | For a flow that starts from a list: the most rows to take. 0 uses the flow's own setting. |
-| **Send Input Rows** | For a flow that starts by a call: send one object or a list of up to 100 objects (each up to 32 KB), the way the flow's address takes them. |
-| **Wait (Seconds)** | 0 to 25. Holds the answer until the run ends, then returns its rows. 0 returns at once with the run status. |
 | **Split Rows Into Items** | One item per finished row instead of one item with the run and its rows. Applies when the run ended within **Wait**. |
+| **Wait (Seconds)** | 0 to 25. Holds the answer until the run ends, then returns its rows. 0 returns at once with the run status. |
 
 ## maviapi Trigger
 

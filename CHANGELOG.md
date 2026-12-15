@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Optional fields moved into collections, as n8n's review asked (`@n8n/community-nodes/non-required-fields-in-collection`). Run: **Rows to Run**, **Wait (Seconds)** and **Split Rows Into Items** are now under **Options**, and **Input Rows (JSON)** there replaces the **Send Input Rows** switch (rows are sent when the option is set). List APIs: **Search** is now under **Filters**. Workflows that set these fields on 0.2.0 or earlier need them set again in the new place.
+- Call Endpoint: **Specify Parameters** is marked required (it always has a value).
+
 ## 0.2.0
 
 - New resource Flow on the maviapi node: Get Rows (finished rows of a saved flow, newest first) and Run (start a run, send input rows, optionally wait up to 25 seconds for its rows).
