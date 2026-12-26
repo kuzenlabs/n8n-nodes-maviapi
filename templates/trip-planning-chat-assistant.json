@@ -40,7 +40,7 @@
       "id": "68265150-288c-4c3f-bd08-18334d095839",
       "name": "When chat message received",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         0,
         0
@@ -54,9 +54,9 @@
         }
       },
       "id": "ebe01904-4cc2-4e7e-af55-c9f7de0ebe64",
-      "name": "AI Agent",
+      "name": "Plan trips",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.9,
+      "typeVersion": 3.1,
       "position": [
         400,
         0
@@ -75,7 +75,7 @@
       "id": "c65c8c9f-4966-40de-8687-670befccfef2",
       "name": "OpenAI Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.2,
+      "typeVersion": 1.3,
       "position": [
         60,
         300
@@ -88,7 +88,7 @@
       "id": "595f5134-df6b-4d81-94d6-6233ccce8a84",
       "name": "Simple Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
-      "typeVersion": 1.3,
+      "typeVersion": 1.4,
       "position": [
         220,
         300
@@ -322,7 +322,7 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "main",
             "index": 0
           }
@@ -333,7 +333,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -344,7 +344,7 @@
       "ai_memory": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_memory",
             "index": 0
           }
@@ -355,7 +355,7 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_tool",
             "index": 0
           }
@@ -366,7 +366,7 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_tool",
             "index": 0
           }
@@ -377,7 +377,7 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_tool",
             "index": 0
           }
@@ -388,7 +388,7 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_tool",
             "index": 0
           }
@@ -399,7 +399,7 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent",
+            "node": "Plan trips",
             "type": "ai_tool",
             "index": 0
           }

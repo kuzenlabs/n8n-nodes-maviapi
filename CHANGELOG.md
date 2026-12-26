@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Templates: `trip-planning-chat-assistant.json` works on n8n 3.0, which removed version 1 of the AI Agent node: the agent is now 3.1, and the chat trigger, OpenAI chat model and memory nodes are on their current versions. The agent node is named **Plan trips**. Test-run on n8n 3.5.6 with the verified 0.1.2 node.
+
 - Templates: `budget-trip-finder.json`, a form that finds trips under a budget: cheapest Kiwi.com destinations, a Booking.com stay rated 8 or more and the top Tripadvisor sights for each, ranked by total price on a results page. Built and test-run on n8n 3.5.6 with the verified 0.1.2 node.
 
 - Templates: `trip-planning-chat-assistant.json` re-exported from n8n 3.5.6 with the verified 0.1.2 node and test-run there; its overview names the package, the tested versions and how to install it.
